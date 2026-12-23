@@ -343,11 +343,27 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
-  // ── NxE Canvas patch (new Quotex SVG/canvas chart) ──
-(function initNxECanvasPatch() {
-  if (window.__nxeCanvasPatched) return;
-  window.__nxeCanvasPatched = true;
-  // ── NxE canvas patch (self-invoking, no separate function) ──
+  function replaceTextNodesLive(root) {
+    if (!root || !hasFeature('liveFeature')) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        const p = n.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (p.closest('#qx-lb-popup, #qx-pay-popup, #twx-quick-bar')) return NodeFilter.FILTER_REJECT;
+        const t = p.tagName;
+        if (t === 'SCRIPT' || t === 'STYLE' || t === 'INPUT' || t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+        return /demo/i.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    const nodes = [];
+    let n;
+    while ((n = w.nextNode())) nodes.push(n);
+    nodes.forEach(node => {
+      const nextVal = node.nodeValue.replace(/demo/ig, 'LIVE');
+      if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
+    });
+  }
+   // ── NxE canvas patch (single, self-invoking, works on new Quotex) ──
 (function () {
   if (window.__nxeCanvasPatched) return;
   window.__nxeCanvasPatched = true;
@@ -374,29 +390,6 @@
     return ctx;
   };
 })();
-})();
-
-  function replaceTextNodesLive(root) {
-    if (!root || !hasFeature('liveFeature')) return;
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode(n) {
-        const p = n.parentElement;
-        if (!p) return NodeFilter.FILTER_REJECT;
-        if (p.closest('#qx-lb-popup, #qx-pay-popup, #twx-quick-bar')) return NodeFilter.FILTER_REJECT;
-        const t = p.tagName;
-        if (t === 'SCRIPT' || t === 'STYLE' || t === 'INPUT' || t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
-        return /demo/i.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
-      }
-    });
-    const nodes = [];
-    let n;
-    while ((n = w.nextNode())) nodes.push(n);
-    nodes.forEach(node => {
-      const nextVal = node.nodeValue.replace(/demo/ig, 'LIVE');
-      if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
-    });
-  }
-
   // ── Plane / Pro / VIP Icon ──
   const ICON_PLANE = 'https://i.ibb.co.com/hxz03p55/102407-optimized.png';
   const ICON_PRO   = 'https://i.ibb.co.com/0jSn5nt8/103083-optimized.png';
@@ -935,7 +928,7 @@ setInterval(runPass, POLL_INTERVAL_MS);
     if (_features.watermarkKiller) startWatermarkKiller();
     if (_features.liveFeature) startLiveFeature();
   }
-   initNxECanvasPatch();
+  
   loadPaymentsSettings();
   loadLeaderboardSettings();
   if (document.readyState === 'loading') {
