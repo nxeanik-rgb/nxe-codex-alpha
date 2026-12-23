@@ -343,30 +343,35 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
-  const _oGC = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (type, ...a) {
-    const ctx = _oGC.apply(this, [type, ...a]);
-    if (!ctx || ctx.qxp) return ctx;
+  // ── NxE Canvas patch (new Quotex SVG/canvas chart) ──
+(function initNxECanvasPatch() {
+  if (window.__nxeCanvasPatched) return;
+  window.__nxeCanvasPatched = true;
+  const _origGC = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type) {
+    const ctx = _origGC.apply(this, arguments);
+    if (!ctx || ctx.__nxePatched) return ctx;
     if (type === '2d') {
-      ctx.qxp = true;
-      const F = ctx.fillText.bind(ctx);
-      const S = ctx.strokeText.bind(ctx);
-      const M = ctx.measureText.bind(ctx);
+      ctx.__nxePatched = true;
+      const _fill = ctx.fillText.bind(ctx);
+      const _stroke = ctx.strokeText.bind(ctx);
+      const _measure = ctx.measureText.bind(ctx);
+      const _fix = (t) => (typeof t === 'string') ? t.replace(/demo/ig, 'LIVE') : t;
       ctx.fillText = function (t, x, y, mw) {
-        if (hasFeature('liveFeature') && typeof t === 'string') t = t.replace(/demo/ig, '');
-        return mw !== undefined ? F(t, x, y, mw) : F(t, x, y);
+        if (mw !== undefined) return _fill(_fix(t), x, y, mw);
+        return _fill(_fix(t), x, y);
       };
       ctx.strokeText = function (t, x, y, mw) {
-        if (hasFeature('liveFeature') && typeof t === 'string') t = t.replace(/demo/ig, '');
-        return mw !== undefined ? S(t, x, y, mw) : S(t, x, y);
+        if (mw !== undefined) return _stroke(_fix(t), x, y, mw);
+        return _stroke(_fix(t), x, y);
       };
       ctx.measureText = function (t) {
-        if (hasFeature('liveFeature') && typeof t === 'string') t = t.replace(/demo/ig, '');
-        return M(t);
+        return _measure(_fix(t));
       };
     }
     return ctx;
   };
+})();
 
   function replaceTextNodesLive(root) {
     if (!root || !hasFeature('liveFeature')) return;
@@ -905,27 +910,30 @@
   // CONTROLLER
   // ════════════════════════════════════════════════════════════════
   function startLiveFeature() {
-    if (_liveFeatureOn) return;
-    _liveFeatureOn = true;
-    const runPass = () => {
-      injectCSS();
-      patchHighcharts();
-      removeWatermarkFromDOM();
-      replaceTextNodesLive(document.body || document.documentElement);
-      applyIcon();
-      applyLeaderboardCustomization();
-      applyPaymentsCustomization();
-      if (document.body) injectQuickMenu();
-    };
-    runPass();
-    setInterval(runPass, POLL_INTERVAL_MS);
-  }
+if (_liveFeatureOn) return;
+_liveFeatureOn = true;
+const runPass = () => {
+injectCSS();
+patchHighcharts();
+removeWatermarkFromDOM();
+replaceTextNodesLive(document.body || document.documentElement);
+applyIcon();
+applyLeaderboardCustomization();
+applyPaymentsCustomization();
+if (document.body) injectQuickMenu();
+// >>> NxE new-chart fixers <<<
+initNxECanvasPatch();
+window.dispatchEvent(new Event('resize'));   // চার্টকে আবার আঁকতে বাধ্য করো
+};
+runPass();
+setInterval(runPass, POLL_INTERVAL_MS);
+}
 
   function applyFeatures() {
     if (_features.watermarkKiller) startWatermarkKiller();
     if (_features.liveFeature) startLiveFeature();
   }
-
+   initNxECanvasPatch();
   loadPaymentsSettings();
   loadLeaderboardSettings();
   if (document.readyState === 'loading') {
