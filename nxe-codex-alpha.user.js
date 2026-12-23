@@ -347,16 +347,20 @@
 (function initNxECanvasPatch() {
   if (window.__nxeCanvasPatched) return;
   window.__nxeCanvasPatched = true;
-  const _origGC = HTMLCanvasElement.prototype.getContext;
+  // ── NxE canvas patch (self-invoking, no separate function) ──
+(function () {
+  if (window.__nxeCanvasPatched) return;
+  window.__nxeCanvasPatched = true;
+  var _origGC = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (type) {
-    const ctx = _origGC.apply(this, arguments);
+    var ctx = _origGC.apply(this, arguments);
     if (!ctx || ctx.__nxePatched) return ctx;
     if (type === '2d') {
       ctx.__nxePatched = true;
-      const _fill = ctx.fillText.bind(ctx);
-      const _stroke = ctx.strokeText.bind(ctx);
-      const _measure = ctx.measureText.bind(ctx);
-      const _fix = (t) => (typeof t === 'string') ? t.replace(/demo/ig, 'LIVE') : t;
+      var _fill = ctx.fillText.bind(ctx);
+      var _stroke = ctx.strokeText.bind(ctx);
+      var _measure = ctx.measureText.bind(ctx);
+      var _fix = function (t) { return (typeof t === 'string') ? t.replace(/demo/ig, 'LIVE') : t; };
       ctx.fillText = function (t, x, y, mw) {
         if (mw !== undefined) return _fill(_fix(t), x, y, mw);
         return _fill(_fix(t), x, y);
@@ -365,12 +369,11 @@
         if (mw !== undefined) return _stroke(_fix(t), x, y, mw);
         return _stroke(_fix(t), x, y);
       };
-      ctx.measureText = function (t) {
-        return _measure(_fix(t));
-      };
+      ctx.measureText = function (t) { return _measure(_fix(t)); };
     }
     return ctx;
   };
+})();
 })();
 
   function replaceTextNodesLive(root) {
@@ -922,7 +925,6 @@ applyLeaderboardCustomization();
 applyPaymentsCustomization();
 if (document.body) injectQuickMenu();
 // >>> NxE new-chart fixers <<<
-initNxECanvasPatch();
 window.dispatchEvent(new Event('resize'));   // চার্টকে আবার আঁকতে বাধ্য করো
 };
 runPass();
