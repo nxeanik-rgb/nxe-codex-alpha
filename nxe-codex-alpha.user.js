@@ -1,13 +1,12 @@
 // ==UserScript==
-// @name         NxE Algo Code Pro
-// @namespace    https://t.me/NxE_OWNER
-// @version      5.7
-// @description  License-free build: demo→LIVE, watermark killer, leaderboard & payments customizers
-// @match        *://qxbroker.com/*
-// @match        *://market-qx.info/*
-// @match        *://*.qxbroker.com/*
-// @grant        none
-// @run-at       document-start
+// @name        NxE Codex Loader
+// @namespace   https://t.me/NxE_OWNER
+// @match       *://qxbroker.com/*
+// @match       *://market-qx.info/*
+// @match       *://*.qxbroker.com/*
+// @run-at      document-start
+// @grant       none
+// @require     https://raw.githubusercontent.com/nxeanik-rgb/nxe-codex-alpha/main/nxe-codex-alpha.user.js
 // ==/UserScript==
 (function () {
 'use strict';
