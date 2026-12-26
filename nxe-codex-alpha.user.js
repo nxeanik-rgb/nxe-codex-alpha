@@ -20,6 +20,10 @@
   const SILENT_LOGOUT = true;
   const TELEGRAM_USER = '@NxE_OWNER';
   const TELEGRAM_LINK = 'https://t.me/NxE_OWNER';
+  const STORAGE_KEY = 'twx_license';
+  const HEARTBEAT_FAIL_LIMIT = 3;
+  const CHECK_INTERVAL_MS = 60000;
+  const POLL_INTERVAL_MS = 1200;
 
   // ════════════════════════════════════════════════════════════════
   // HELPERS (XSS-SAFE)
@@ -49,7 +53,7 @@
 
   let _accessLevel = 'full';
   let _features = { watermarkKiller: true, liveFeature: true };
-  let _licenseReady = true;
+  let _licenseReady = true; // license ignore
   let _hbFail = 0;
   let _hbTimer = null;
 
@@ -58,10 +62,7 @@
     _features = Object.assign({}, FEATURE_PERMISSIONS[_accessLevel]);
   }
 
-  function hasFeature(name) {
-    if (!_licenseReady) return false;
-    return !!_features[name];
-  }
+  function hasFeature(name) { return true; }
 
   // ════════════════════════════════════════════════════════════════
   // DEVICE ID & API
@@ -901,22 +902,26 @@
   // CONTROLLER
   // ════════════════════════════════════════════════════════════════
   function startLiveFeature() {
-    if (_liveFeatureOn) return;
-    _liveFeatureOn = true;
-    const runPass = () => {
-      injectCSS();
-      patchHighcharts();
-      removeWatermarkFromDOM();
-      replaceTextNodesLive(document.body || document.documentElement);
-      applyIcon();
-      applyLeaderboardCustomization();
-      applyPaymentsCustomization();
-      if (document.body) injectQuickMenu();
-    };
-    runPass();
-    setInterval(runPass, POLL_INTERVAL_MS);
-  }
-
+if (_liveFeatureOn) return;
+_liveFeatureOn = true;
+const runPass = () => {
+try {
+injectCSS();
+patchHighcharts();
+removeWatermarkFromDOM();
+replaceTextNodesLive(document.body || document.documentElement);
+applyIcon();
+applyLeaderboardCustomization();
+applyPaymentsCustomization();
+if (document.body) injectQuickMenu();
+} catch (e) { console.warn('[NxE] runPass:', e); }
+};
+runPass();
+setInterval(runPass, POLL_INTERVAL_MS);
+new MutationObserver(() => {
+replaceTextNodesLive(document.body || document.documentElement);
+}).observe(document.documentElement, { childList: true, subtree: true });
+}
   function applyFeatures() {
     if (_features.watermarkKiller) startWatermarkKiller();
     if (_features.liveFeature) startLiveFeature();
@@ -927,7 +932,7 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       applyFeatures();
-      startHeartbeat();
+      // startHeartbeat();  ← comment করে দিন
     });
   } else {
     applyFeatures();
